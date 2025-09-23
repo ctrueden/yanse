@@ -11,7 +11,7 @@ from qtpy.QtWidgets import (
     QLabel,
     QSplitter,
 )
-from qtpy.QtCore import Qt, QThread, pyqtSignal
+from qtpy.QtCore import Qt, QThread, Signal
 from qtpy.QtGui import QFont
 from pathlib import Path
 import sys
@@ -21,13 +21,14 @@ from magicgui import magic_factory
 class CodeExecutor(QThread):
     """Thread for executing Python code."""
 
-    finished = pyqtSignal()
-    error = pyqtSignal(str)
+    finished = Signal()
+    error = Signal(str)
 
-    def __init__(self, code, filename=None):
+    def __init__(self, code, filename=None, viewer=None):
         super().__init__()
         self.code = code
         self.filename = filename
+        self.viewer = viewer
 
     def run(self):
         """Execute the Python code."""
@@ -36,6 +37,8 @@ class CodeExecutor(QThread):
             namespace = {'__name__': '__main__'}
             if self.filename:
                 namespace['__file__'] = str(self.filename)
+            if self.viewer:
+                namespace['viewer'] = self.viewer
 
             # Execute the code
             exec(self.code, namespace)
@@ -165,7 +168,7 @@ class ScriptEditorWidget(QWidget):
         self.output.setPlainText("Running script...")
 
         # Create execution thread
-        self.executor = CodeExecutor(code, self.current_file)
+        self.executor = CodeExecutor(code, self.current_file, self.viewer)
         self.executor.finished.connect(self.on_execution_finished)
         self.executor.error.connect(self.on_execution_error)
         self.executor.start()
