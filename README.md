@@ -57,7 +57,9 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 
 ## License
 
-Distributed under the terms of the [BSD-3] license, "yanse" is free and open source software.
+To maximize the flexibility of downstream projects to use and adapt
+this code, this plugin is [Unlicensed](https://unlicense.org/).
+See the [UNLICENSE](UNLICENSE) file for details.
 
 [pip]: https://pypi.org/project/pip/
 [BSD-3]: http://opensource.org/licenses/BSD-3-Clause
