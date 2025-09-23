@@ -5,6 +5,12 @@ contributions:
     - id: yanse.make_script_editor
       python_name: yanse._widget:ScriptEditorWidget
       title: Create script editor
+    - id: yanse.open_python_file
+      python_name: yanse._reader:get_python_reader
+      title: Open Python file in Script Editor
   widgets:
     - command: yanse.make_script_editor
       display_name: Script Editor
+  readers:
+    - command: yanse.open_python_file
+      filename_patterns: ['*.py']

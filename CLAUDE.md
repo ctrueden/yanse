@@ -28,11 +28,19 @@
 - Error handling and user feedback via output pane
 - File context support (`__file__` variable when script is loaded from file)
 
+### ✅ Drag-and-Drop File Handling
+- Custom Python file reader plugin for `.py` files
+- Competes with built-in Python executor (user choice via dialog)
+- Automatically opens/creates script editor when `.py` files are dropped
+- Loads file content into editor for editing vs. immediate execution
+- Brings script editor to foreground when files are loaded
+
 ## Technical Architecture
 
 ### Key Files
 - `src/yanse/_widget.py` - Main ScriptEditorWidget class
 - `src/yanse/_syntax_highlighter.py` - Python syntax highlighting implementation
+- `src/yanse/_reader.py` - Drag-and-drop file reader for .py files
 - `src/yanse/napari.yaml` - Plugin manifest for napari discovery
 - `pyproject.toml` - Project configuration and dependencies
 
