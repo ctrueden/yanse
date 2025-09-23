@@ -28,7 +28,7 @@ version_tuple: VERSION_TUPLE
 commit_id: COMMIT_ID
 __commit_id__: COMMIT_ID
 
-__version__ = version = '0.0.2.dev2+nogit.gfa7b35d88.d20250923'
-__version_tuple__ = version_tuple = (0, 0, 2, 'dev2', 'nogit.gfa7b35d88.d20250923')
+__version__ = version = '0.0.2.dev3+nogit.g4bc81a928.d20250923'
+__version_tuple__ = version_tuple = (0, 0, 2, 'dev3', 'nogit.g4bc81a928.d20250923')
 
-__commit_id__ = commit_id = 'gfa7b35d88'
+__commit_id__ = commit_id = 'g4bc81a928'

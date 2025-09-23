@@ -1,4 +1,4 @@
-# napari-script-editor
+# yet another napari script editor (yanse)
 
 An embedded script editor for napari that allows you to write, edit, and execute Python scripts directly within the napari interface.
 
@@ -12,22 +12,22 @@ An embedded script editor for napari that allows you to write, edit, and execute
 
 ## Installation
 
-Install napari-script-editor via [pip]:
+Install yanse via [pip]:
 
 ```bash
-pip install napari-script-editor
+pip install yanse
 ```
 
 Or install the latest development version:
 
 ```bash
-pip install git+https://github.com/ctrueden/napari-script-editor.git
+pip install git+https://github.com/ctrueden/yanse.git
 ```
 
 ## Usage
 
 1. Launch napari
-2. Open the script editor from the Plugins menu: `Plugins > napari-script-editor: Script Editor`
+2. Open the script editor from the Plugins menu: `Plugins > yanse: Script Editor`
 3. Write your Python script in the editor
 4. Click "Run Script" to execute the code
 5. Use "Load File" and "Save File" to work with Python files
@@ -61,7 +61,7 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 
 ## License
 
-Distributed under the terms of the [BSD-3] license, "napari-script-editor" is free and open source software.
+Distributed under the terms of the [BSD-3] license, "yanse" is free and open source software.
 
 [pip]: https://pypi.org/project/pip/
 [BSD-3]: http://opensource.org/licenses/BSD-3-Clause

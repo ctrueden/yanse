@@ -1,5 +1,5 @@
 def main():
-    print("Hello from napari-script-editor!")
+    print("Hello from yanse!")
 
 
 if __name__ == "__main__":

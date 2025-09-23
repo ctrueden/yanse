@@ -1,5 +1,5 @@
 [project]
-name = "napari-script-editor"
+name = "yanse"
 dynamic = ["version"]
 description = "An embedded script editor for napari"
 readme = "README.md"
@@ -47,13 +47,13 @@ testing = [
 ]
 
 [project.entry-points."napari.manifest"]
-napari-script-editor = "napari_script_editor:napari.yaml"
+yanse = "yanse:napari.yaml"
 
 [project.urls]
-"Bug Tracker" = "https://github.com/ctrueden/napari-script-editor/issues"
-"Documentation" = "https://github.com/ctrueden/napari-script-editor#README.md"
-"Source Code" = "https://github.com/ctrueden/napari-script-editor"
-"User Support" = "https://github.com/ctrueden/napari-script-editor/issues"
+"Bug Tracker" = "https://github.com/ctrueden/yanse/issues"
+"Documentation" = "https://github.com/ctrueden/yanse#README.md"
+"Source Code" = "https://github.com/ctrueden/yanse"
+"User Support" = "https://github.com/ctrueden/yanse/issues"
 
 [build-system]
 requires = ["setuptools>=42.0.0", "setuptools_scm"]
@@ -69,7 +69,7 @@ where = ["src"]
 "*" = ["*.yaml"]
 
 [tool.setuptools_scm]
-write_to = "src/napari_script_editor/_version.py"
+write_to = "src/yanse/_version.py"
 fallback_version = "0.0.1+nogit"
 
 [tool.black]

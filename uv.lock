@@ -1403,7 +1403,7 @@ wheels = [
 ]
 
 [[package]]
-name = "napari-script-editor"
+name = "yanse"
 source = { editable = "." }
 dependencies = [
     { name = "magicgui" },
