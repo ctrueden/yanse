@@ -1,5 +1,5 @@
 name: yanse
-display_name: napari script editor
+display_name: yanse
 contributions:
   commands:
     - id: yanse.make_script_editor

@@ -15,14 +15,10 @@ An embedded script editor for napari that allows you to write, edit, and execute
 Install yanse via [pip]:
 
 ```bash
-pip install yanse
-```
-
-Or install the latest development version:
-
-```bash
 pip install git+https://github.com/ctrueden/yanse.git
 ```
+
+No release yet -- this project was quickly vibe coded. ;-) But ostensibly working.
 
 ## Usage
 
