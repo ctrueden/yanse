@@ -65,3 +65,7 @@ Distributed under the terms of the [BSD-3] license, "yanse" is free and open sou
 
 [pip]: https://pypi.org/project/pip/
 [BSD-3]: http://opensource.org/licenses/BSD-3-Clause
+
+## Alternatives
+
+* [napari-script-editor](https://github.com/haesleinhuepf/napari-script-editor) by @haesleinhuepf
