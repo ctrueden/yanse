@@ -16,6 +16,7 @@ from qtpy.QtGui import QFont
 from pathlib import Path
 import sys
 from magicgui import magic_factory
+from ._syntax_highlighter import PygmentsPythonHighlighter
 
 
 
@@ -51,6 +52,10 @@ class ScriptEditorWidget(QWidget):
             font = QFont("Courier", 12)  # Universal fallback
         self.editor.setFont(font)
         self.editor.setPlainText("# Write your Python script here\n# Use 'viewer' to access the napari viewer\n\nimport numpy as np\n\n# Example: add a random image layer\n# data = np.random.random((100, 100))\n# viewer.add_image(data, name='Random Image')")
+
+        # Set up syntax highlighting
+        self.highlighter = PygmentsPythonHighlighter(self.editor.document())
+
         splitter.addWidget(self.editor)
 
         # Output area (for future use)
