@@ -1,0 +1,10 @@
+name: napari-script-editor
+display_name: napari script editor
+contributions:
+  commands:
+    - id: napari-script-editor.make_script_editor
+      python_name: napari_script_editor._widget:ScriptEditorWidget
+      title: Create script editor
+  widgets:
+    - command: napari-script-editor.make_script_editor
+      display_name: Script Editor
