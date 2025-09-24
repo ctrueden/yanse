@@ -58,7 +58,7 @@ def open_python_in_editor(path: str) -> list["LayerData"]:
         script_dock = None
 
         # Check if script editor is already open
-        for dock_name, dock_widget in viewer.window._dock_widgets.items():
+        for _dock_name, dock_widget in viewer.window._dock_widgets.items():
             widget = dock_widget.widget()
             if isinstance(widget, ScriptEditorWidget):
                 script_editor = widget
@@ -75,7 +75,7 @@ def open_python_in_editor(path: str) -> list["LayerData"]:
                     script_editor, name="Script Editor", area="right"
                 )
                 script_dock = dock_widget
-            except Exception:
+            except Exception:  # noqa: BLE001
                 # Fallback: create widget directly
                 script_editor = ScriptEditorWidget(viewer)
                 script_dock = viewer.window.add_dock_widget(
@@ -96,14 +96,14 @@ def open_python_in_editor(path: str) -> list["LayerData"]:
                 script_dock.show()
                 script_dock.raise_()
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             # If we have a script editor, show the error in its output
             if script_editor:
                 script_editor.output.setPlainText(f"Error loading file: {e}")
             # Re-raise for napari to handle
             raise
 
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         # If anything fails, let napari know
         from napari.utils.notifications import show_error
 

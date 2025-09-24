@@ -146,6 +146,6 @@ class PygmentsPythonHighlighter(QSyntaxHighlighter):
                     format_obj = self._get_format(token_type)
                     self.setFormat(start, length, format_obj)
 
-        except Exception:
+        except Exception:  # noqa: BLE001
             # If highlighting fails, just skip it
             pass

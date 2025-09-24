@@ -81,13 +81,13 @@ class JediCompletionEngine(CompletionEngine):
                 # Get description safely
                 try:
                     description = completion.description or ""
-                except Exception:
+                except Exception:  # noqa: BLE001
                     description = ""
 
                 # Get complete text safely
                 try:
                     complete_text = completion.complete or completion.name
-                except Exception:
+                except Exception:  # noqa: BLE001
                     complete_text = completion.name
 
                 items.append(
@@ -100,7 +100,7 @@ class JediCompletionEngine(CompletionEngine):
 
             return items
 
-        except Exception:
+        except Exception:  # noqa: BLE001
             # Fail silently if jedi encounters issues
             return []
 

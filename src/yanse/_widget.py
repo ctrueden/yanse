@@ -114,7 +114,7 @@ class ScriptEditorWidget(QWidget):
                     self.current_file = Path(file_path)
                     self.file_label.setText(f"File: {self.current_file.name}")
                     self.output.setPlainText(f"Loaded: {file_path}")
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 QMessageBox.critical(
                     self, "Error", f"Failed to load file: {e}"
                 )
@@ -138,7 +138,7 @@ class ScriptEditorWidget(QWidget):
                     self.current_file = Path(file_path)
                     self.file_label.setText(f"File: {self.current_file.name}")
                     self.output.setPlainText(f"Saved: {file_path}")
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 QMessageBox.critical(
                     self, "Error", f"Failed to save file: {e}"
                 )
@@ -165,7 +165,7 @@ class ScriptEditorWidget(QWidget):
             # Execute the code on the main thread
             exec(code, namespace)
             self.output.setPlainText("Script executed successfully!")
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             self.output.setPlainText(f"Error: {e}")
         finally:
             self.run_btn.setEnabled(True)
