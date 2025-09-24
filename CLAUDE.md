@@ -50,6 +50,13 @@
 - `pygments` - Syntax highlighting tokenization
 - `napari[pyqt6]` - Development dependency
 
+### Dependency Management
+- **IMPORTANT**: Use `uv` for all dependency management
+- Install dependencies: `uv sync`
+- Add dependencies: `uv add <package>`
+- Add optional dependencies: `uv add --optional <group> <package>`
+- Run commands: `uv run <command>`
+
 ### Code Quality
 - **Linting**: Use `uv run ruff check src/` to check code quality
 - **Formatting**: Use `uv run ruff format src/` to format code
