@@ -32,7 +32,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-all = ["napari[all]"]
+all = [
+    "jedi>=0.18.0",  # completion
+    # Note: napari[all] removed to avoid Qt backend conflicts with other tools
+    # Users can install napari[all] separately if desired
+]
 completion = [
     "jedi>=0.18.0",
 ]
@@ -41,13 +45,10 @@ completion = [
 dev = [
     "napari[pyqt6]>=0.6.4",
     "ruff>=0.13.1",
-]
-testing = [
-    "tox",
     "pytest",
     "pytest-cov",
     "pytest-qt",
-    "napari[qt]",
+    "tox",  # optional for multi-env testing
 ]
 
 [project.entry-points."napari.manifest"]

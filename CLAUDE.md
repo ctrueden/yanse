@@ -67,10 +67,16 @@
 - Add optional dependencies: `uv add --optional <group> <package>`
 - Run commands: `uv run <command>`
 
-### Code Quality
-- **Linting**: Use `uv run ruff check src/` to check code quality
-- **Formatting**: Use `uv run ruff format src/` to format code
-- Ruff is configured in `pyproject.toml` with project-specific rules
+### Development Workflow
+- **Setup**:
+  - Handled automatically by `uv` as needed, so no explict setup needed
+  - For manual setup: `uv sync` installs all dev dependencies (linting, testing)
+- **Linting**: `make lint` to check code quality
+- **Testing**:
+  - `make test` - Fast testing with current Python version
+  - `make test --tox` - Comprehensive multi-environment testing (Python 3.10-3.13)
+- **Clean**: `make clean` to remove build artifacts
+- **Build**: `make dist` to create distribution packages
 
 ## Implementation Notes
 
