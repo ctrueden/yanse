@@ -1,6 +1,6 @@
 [project]
 name = "yanse"
-dynamic = ["version"]
+version = "0.1.0.dev0"
 description = "An embedded script editor for napari"
 readme = "README.md"
 license = {file = "LICENSE"}
@@ -60,7 +60,7 @@ yanse = "yanse:napari.yaml"
 "User Support" = "https://github.com/ctrueden/yanse/issues"
 
 [build-system]
-requires = ["setuptools>=42.0.0", "setuptools_scm"]
+requires = ["setuptools>=42.0.0"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
@@ -71,10 +71,6 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 "*" = ["*.yaml"]
-
-[tool.setuptools_scm]
-write_to = "src/yanse/_version.py"
-fallback_version = "0.0.1+nogit"
 
 [tool.black]
 line-length = 79

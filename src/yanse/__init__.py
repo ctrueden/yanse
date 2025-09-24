@@ -1,8 +1,7 @@
 """A script editor plugin for napari."""
 
-try:
-    from ._version import version as __version__
-except ImportError:
-    __version__ = "unknown"
+from importlib.metadata import version
+
+__version__ = version("yanse")
 
 __all__ = ["__version__"]

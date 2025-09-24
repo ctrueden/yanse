@@ -52,6 +52,7 @@
 - `src/yanse/_code_editor.py` - QPlainTextEdit subclass with completion support
 - `src/yanse/napari.yaml` - Plugin manifest for napari discovery
 - `pyproject.toml` - Project configuration and dependencies
+- Version managed manually in `pyproject.toml` (no auto-generated files)
 
 ### Dependencies
 - `qtpy` - Qt abstraction layer
