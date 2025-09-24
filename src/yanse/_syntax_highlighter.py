@@ -15,14 +15,19 @@ Special thanks to the Jupyter and Spyder teams for their excellent implementatio
 that served as the foundation for this syntax highlighter.
 """
 
-from qtpy.QtCore import Qt
-from qtpy.QtGui import QSyntaxHighlighter, QTextCharFormat, QColor, QFont
-from pygments import highlight
 from pygments.lexers import PythonLexer
 from pygments.token import (
-    Token, Keyword, Name, Comment, String, Error, Number, Operator,
-    Generic, Whitespace, Punctuation, Other, Literal
+    Comment,
+    Error,
+    Keyword,
+    Name,
+    Number,
+    Operator,
+    String,
+    Token,
+    Whitespace,
 )
+from qtpy.QtGui import QColor, QFont, QSyntaxHighlighter, QTextCharFormat
 
 
 class PygmentsPythonHighlighter(QSyntaxHighlighter):

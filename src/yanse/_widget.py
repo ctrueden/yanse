@@ -1,23 +1,23 @@
 """Script editor widget for napari."""
 
-from qtpy.QtWidgets import (
-    QVBoxLayout,
-    QHBoxLayout,
-    QPlainTextEdit,
-    QPushButton,
-    QWidget,
-    QFileDialog,
-    QMessageBox,
-    QLabel,
-    QSplitter,
-)
+from pathlib import Path
+
+from magicgui import magic_factory
 from qtpy.QtCore import Qt
 from qtpy.QtGui import QFont
-from pathlib import Path
-import sys
-from magicgui import magic_factory
-from ._syntax_highlighter import PygmentsPythonHighlighter
+from qtpy.QtWidgets import (
+    QFileDialog,
+    QHBoxLayout,
+    QLabel,
+    QMessageBox,
+    QPlainTextEdit,
+    QPushButton,
+    QSplitter,
+    QVBoxLayout,
+    QWidget,
+)
 
+from ._syntax_highlighter import PygmentsPythonHighlighter
 
 
 class ScriptEditorWidget(QWidget):
@@ -84,7 +84,9 @@ class ScriptEditorWidget(QWidget):
         # Run button
         self.run_btn = QPushButton("Run Script")
         self.run_btn.clicked.connect(self.run_script)
-        self.run_btn.setStyleSheet("background-color: #4CAF50; color: white; font-weight: bold;")
+        self.run_btn.setStyleSheet(
+            "background-color: #4CAF50; color: white; font-weight: bold;"
+        )
         button_layout.addWidget(self.run_btn)
 
         layout.addLayout(button_layout)
@@ -94,22 +96,21 @@ class ScriptEditorWidget(QWidget):
     def load_file(self):
         """Load a Python file into the editor."""
         file_path, _ = QFileDialog.getOpenFileName(
-            self,
-            "Open Python File",
-            "",
-            "Python Files (*.py);;All Files (*)"
+            self, "Open Python File", "", "Python Files (*.py);;All Files (*)"
         )
 
         if file_path:
             try:
-                with open(file_path, 'r', encoding='utf-8') as file:
+                with open(file_path, encoding="utf-8") as file:
                     content = file.read()
                     self.editor.setPlainText(content)
                     self.current_file = Path(file_path)
                     self.file_label.setText(f"File: {self.current_file.name}")
                     self.output.setPlainText(f"Loaded: {file_path}")
             except Exception as e:
-                QMessageBox.critical(self, "Error", f"Failed to load file: {e}")
+                QMessageBox.critical(
+                    self, "Error", f"Failed to load file: {e}"
+                )
 
     def save_file(self):
         """Save the current editor content to a file."""
@@ -120,18 +121,20 @@ class ScriptEditorWidget(QWidget):
                 self,
                 "Save Python File",
                 "",
-                "Python Files (*.py);;All Files (*)"
+                "Python Files (*.py);;All Files (*)",
             )
 
         if file_path:
             try:
-                with open(file_path, 'w', encoding='utf-8') as file:
+                with open(file_path, "w", encoding="utf-8") as file:
                     file.write(self.editor.toPlainText())
                     self.current_file = Path(file_path)
                     self.file_label.setText(f"File: {self.current_file.name}")
                     self.output.setPlainText(f"Saved: {file_path}")
             except Exception as e:
-                QMessageBox.critical(self, "Error", f"Failed to save file: {e}")
+                QMessageBox.critical(
+                    self, "Error", f"Failed to save file: {e}"
+                )
 
     def run_script(self):
         """Execute the script in the editor."""
@@ -146,11 +149,11 @@ class ScriptEditorWidget(QWidget):
 
         try:
             # Create a namespace for execution
-            namespace = {'__name__': '__main__'}
+            namespace = {"__name__": "__main__"}
             if self.current_file:
-                namespace['__file__'] = str(self.current_file)
+                namespace["__file__"] = str(self.current_file)
             if self.viewer:
-                namespace['viewer'] = self.viewer
+                namespace["viewer"] = self.viewer
 
             # Execute the code on the main thread
             exec(code, namespace)

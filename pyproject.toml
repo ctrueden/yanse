@@ -37,6 +37,7 @@ all = ["napari[all]"]
 [dependency-groups]
 dev = [
     "napari[pyqt6]>=0.6.4",
+    "ruff>=0.13.1",
 ]
 testing = [
     "tox",

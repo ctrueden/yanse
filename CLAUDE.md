@@ -50,6 +50,11 @@
 - `pygments` - Syntax highlighting tokenization
 - `napari[pyqt6]` - Development dependency
 
+### Code Quality
+- **Linting**: Use `uv run ruff check src/` to check code quality
+- **Formatting**: Use `uv run ruff format src/` to format code
+- Ruff is configured in `pyproject.toml` with project-specific rules
+
 ## Implementation Notes
 
 ### Thread Safety Fix
