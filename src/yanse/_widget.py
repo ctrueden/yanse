@@ -17,6 +17,7 @@ from qtpy.QtWidgets import (
     QWidget,
 )
 
+from ._code_editor import CodeEditorWidget
 from ._syntax_highlighter import PygmentsPythonHighlighter
 
 
@@ -43,18 +44,24 @@ class ScriptEditorWidget(QWidget):
         # Splitter for editor and output
         splitter = QSplitter(Qt.Vertical)
 
-        # Code editor
-        self.editor = QPlainTextEdit()
+        # Code editor with completion support
+        self.editor = CodeEditorWidget()
         font = QFont("Consolas", 12)  # Monospace font
         if not font.exactMatch():
             font = QFont("Monaco", 12)  # macOS fallback
         if not font.exactMatch():
             font = QFont("Courier", 12)  # Universal fallback
         self.editor.setFont(font)
-        self.editor.setPlainText("# Write your Python script here\n# Use 'viewer' to access the napari viewer\n\nimport numpy as np\n\n# Example: add a random image layer\n# data = np.random.random((100, 100))\n# viewer.add_image(data, name='Random Image')")
+        self.editor.setPlainText(
+            "# Write your Python script here\n# Use 'viewer' to access the napari viewer\n# Press Ctrl+Space for code completion\n\nimport numpy as np\n\n# Example: add a random image layer\n# data = np.random.random((100, 100))\n# viewer.add_image(data, name='Random Image')"
+        )
 
         # Set up syntax highlighting
         self.highlighter = PygmentsPythonHighlighter(self.editor.document())
+
+        # Set up completion context with napari viewer
+        if self.viewer:
+            self.editor.set_completion_context({"viewer": self.viewer})
 
         splitter.addWidget(self.editor)
 
@@ -163,6 +170,11 @@ class ScriptEditorWidget(QWidget):
         finally:
             self.run_btn.setEnabled(True)
 
+    def set_viewer(self, viewer):
+        """Set the napari viewer and update completion context."""
+        self.viewer = viewer
+        if hasattr(self.editor, "set_completion_context"):
+            self.editor.set_completion_context({"viewer": viewer})
 
 
 # Create the magic factory widget

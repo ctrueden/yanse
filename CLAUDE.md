@@ -35,12 +35,21 @@
 - Loads file content into editor for editing vs. immediate execution
 - Brings script editor to foreground when files are loaded
 
+### ✅ Code Completion (Optional)
+- Jedi-based Python code completion with strict separation of concerns
+- Graceful fallback when jedi is not available (NoOpCompletionEngine)
+- Triggered via Ctrl+Space or automatically after typing '.'
+- Context-aware completions with napari viewer access
+- Optional dependency: `pip install 'yanse[completion]'` or `uv add --optional completion jedi`
+
 ## Technical Architecture
 
 ### Key Files
 - `src/yanse/_widget.py` - Main ScriptEditorWidget class
 - `src/yanse/_syntax_highlighter.py` - Python syntax highlighting implementation
 - `src/yanse/_reader.py` - Drag-and-drop file reader for .py files
+- `src/yanse/_completion.py` - Code completion engine with jedi integration
+- `src/yanse/_code_editor.py` - QPlainTextEdit subclass with completion support
 - `src/yanse/napari.yaml` - Plugin manifest for napari discovery
 - `pyproject.toml` - Project configuration and dependencies
 
@@ -49,6 +58,7 @@
 - `magicgui` - napari widget integration
 - `pygments` - Syntax highlighting tokenization
 - `napari[pyqt6]` - Development dependency
+- `jedi` - Optional code completion (install via `uv add --optional completion jedi`)
 
 ### Dependency Management
 - **IMPORTANT**: Use `uv` for all dependency management
@@ -89,5 +99,6 @@ Implementation adapted from permissively-licensed open source projects:
 
 ## Development Status
 - All planned core features implemented
+- Code completion system implemented with optional jedi dependency
 - Ready for user testing and feedback
-- Future enhancements could include: line numbers, find/replace, code completion
+- Future enhancements could include: line numbers, find/replace, signature help

@@ -3587,6 +3587,9 @@ dependencies = [
 all = [
     { name = "napari", extra = ["all"] },
 ]
+completion = [
+    { name = "jedi" },
+]
 
 [package.dev-dependencies]
 dev = [
@@ -3603,13 +3606,14 @@ testing = [
 
 [package.metadata]
 requires-dist = [
+    { name = "jedi", marker = "extra == 'completion'", specifier = ">=0.18.0" },
     { name = "magicgui" },
     { name = "napari", extras = ["all"], marker = "extra == 'all'" },
     { name = "numpy" },
     { name = "pygments" },
     { name = "qtpy" },
 ]
-provides-extras = ["all"]
+provides-extras = ["all", "completion"]
 
 [package.metadata.requires-dev]
 dev = [

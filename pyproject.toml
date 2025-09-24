@@ -33,6 +33,9 @@ dependencies = [
 
 [project.optional-dependencies]
 all = ["napari[all]"]
+completion = [
+    "jedi>=0.18.0",
+]
 
 [dependency-groups]
 dev = [
