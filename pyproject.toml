@@ -48,7 +48,6 @@ dev = [
     "pytest",
     "pytest-cov",
     "pytest-qt",
-    "tox",  # optional for multi-env testing
 ]
 
 [project.entry-points."napari.manifest"]
