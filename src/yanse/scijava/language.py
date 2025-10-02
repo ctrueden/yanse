@@ -1,6 +1,9 @@
 """SciJava language support implementation."""
 
+import tempfile
+from pathlib import Path
 from typing import Any
+from scyjava import jimport
 
 from ..core import LanguageSupport
 
@@ -79,11 +82,11 @@ class SciJavaLanguageSupport(LanguageSupport):
         namespace: dict[str, Any] | None = None,
         file_path: str | None = None,
     ) -> tuple[bool, str]:
-        """Execute code using SciJava ScriptService.
+        """Execute code using SciJava module system with parameter dialog support.
 
         Args:
             code: Source code to execute
-            namespace: Variables to make available (converted to Java)
+            namespace: Variables to make available (including 'viewer')
             file_path: Optional file path for script context
 
         Returns:
@@ -99,8 +102,82 @@ class SciJavaLanguageSupport(LanguageSupport):
 
                 self._ij = imagej.init()
 
+            # Import napari-imagej utilities
+            from napari_imagej.utilities._module_utils import (
+                execute_function_modally,
+                functionify_module_execution,
+            )
+
+            # Create a temporary file for the script
+            # ScriptInfo requires a file path to determine language
+            temp_file = None
+            if file_path:
+                script_path = file_path
+            else:
+                # Create temp file with appropriate extension
+                ext = self.file_extensions[0] if self.file_extensions else ".txt"
+                temp_file = tempfile.NamedTemporaryFile(
+                    mode="w", suffix=ext, delete=False, encoding="utf-8"
+                )
+                temp_file.write(code)
+                temp_file.close()
+                script_path = temp_file.name
+
+            try:
+                # Import Java classes
+                from napari_imagej.java import jc
+
+                # Create ScriptInfo from file
+                ScriptInfo = jimport("org.scijava.script.ScriptInfo")
+                script_info = ScriptInfo(self._ij.context(), str(script_path))
+
+                # Create module from script
+                module = script_info.createModule()
+                self._ij.context().inject(module)
+
+                # Convert to function with parameter metadata
+                viewer = namespace.get("viewer") if namespace else None
+
+                def output_handler(output):
+                    """Handle module outputs."""
+                    # Add layers to viewer
+                    if viewer is not None:
+                        from napari.layers import Layer
+
+                        if isinstance(output, Layer):
+                            viewer.layers.append(output)
+
+                func, magic_kwargs = functionify_module_execution(
+                    output_handler, module, script_info
+                )
+
+                # Execute with modal dialog for parameters
+                execute_function_modally(
+                    self._ij.py.from_java(script_info.getTitle()), func, magic_kwargs
+                )
+
+                return True, "Script executed successfully!"
+
+            finally:
+                # Clean up temp file
+                if temp_file:
+                    Path(temp_file.name).unlink(missing_ok=True)
+
+        except ImportError:
+            # napari-imagej not available, fall back to simple execution
+            return self._execute_simple(code, namespace)
+        except Exception as e:  # noqa: BLE001
+            import traceback
+
+            traceback.print_exc()
+            return False, f"Error: {e}"
+
+    def _execute_simple(
+        self, code: str, namespace: dict[str, Any] | None = None
+    ) -> tuple[bool, str]:
+        """Fallback execution without napari-imagej parameter support."""
+        try:
             # Execute script via ImageJ gateway
-            # The language name from ScriptLanguage should match
             result = self._ij.py.run_script(self.name.lower(), code)
 
             # Handle outputs - convert Java outputs to Python
