@@ -12,11 +12,6 @@ set -e
 dir=$(dirname "$0")
 cd "$dir/.."
 
-echo
-echo "----------------------"
-echo "| Running unit tests |"
-echo "----------------------"
-
 if [ $# -gt 0 ]; then
     uv run python -m pytest -v -p no:faulthandler "$@"
 else
