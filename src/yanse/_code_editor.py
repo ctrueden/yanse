@@ -20,6 +20,13 @@ class CodeEditorWidget(QPlainTextEdit):
         self._completion_context: dict[str, Any] = {}
         self._current_completions = []  # Store current completion items
 
+        # Completion state tracking
+        self._completion_active = False
+        self._completion_start_pos = -1
+        self._completion_line = -1
+        self._completion_column = -1
+        self._last_key_was_navigation = False
+
         # Set up completer
         self._completer: QCompleter | None = None
         self._setup_completer()
@@ -34,24 +41,49 @@ class CodeEditorWidget(QPlainTextEdit):
         # Connect completion selection
         self._completer.activated.connect(self._on_completion_activated)
 
+        # Connect cursor position changes to end completion if cursor moves
+        self.cursorPositionChanged.connect(self._on_cursor_position_changed)
+
     def set_completion_context(self, context: dict[str, Any]):
         """Set the context for completions (e.g., napari viewer)."""
         self._completion_context = context
+
+    def _on_cursor_position_changed(self):
+        """Handle cursor position changes during completion."""
+        if not self._completion_active:
+            return
+
+        # Only end completion session if the last key was a navigation key
+        if self._last_key_was_navigation:
+            self._end_completion_session()
+            if self._completer:
+                self._completer.popup().hide()
+            return
+
+        cursor = self.textCursor()
+        current_line = cursor.blockNumber()
+
+        # End completion if cursor moves to different line (e.g., Enter key)
+        if current_line != self._completion_line:
+            self._end_completion_session()
+            if self._completer:
+                self._completer.popup().hide()
 
     def _on_completion_activated(self, completion_text: str):
         """Handle completion activation (clicked or selected)."""
         # Find the completion item that matches the text
         for completion in self._current_completions:
             if completion.text == completion_text:
-                actual_text = completion.complete_text or completion.text
-                self._insert_completion(actual_text)
+                # Use complete_text (suffix to append) or fall back to full text
+                suffix = completion.complete_text or completion.text
+                self._insert_completion(suffix)
                 break
         else:
             # Fallback to the provided text if no match found
             self._insert_completion(completion_text)
 
-        # Clear stored completions
-        self._current_completions = []
+        # End completion session
+        self._end_completion_session()
 
     def _insert_completion(self, completion_text: str):
         """Insert the selected completion."""
@@ -59,17 +91,94 @@ class CodeEditorWidget(QPlainTextEdit):
             return
 
         cursor = self.textCursor()
+        current_text = self.toPlainText()
+        pos = cursor.position()
 
-        # Get the completion prefix length
-        prefix_length = len(self._completer.completionPrefix())
+        # Smart duplicate detection: check if we're about to create a duplicate
+        # Look backwards from cursor to see if completion_text is already there
+        if pos >= len(completion_text):
+            preceding_text = current_text[pos - len(completion_text):pos]
+            if preceding_text == completion_text:
+                # This would create a duplicate, don't insert
+                return
 
-        # Insert the completion
-        cursor.movePosition(
-            QTextCursor.Left, QTextCursor.KeepAnchor, prefix_length
-        )
-        cursor.insertText(completion_text)
+        # Also check if we're inserting something that's already partially typed
+        # For example, user typed "rand" and selects "rand" → don't duplicate
+        word_start = pos
+        while word_start > 0 and (current_text[word_start - 1].isalnum() or current_text[word_start - 1] == '_'):
+            word_start -= 1
+
+        current_word = current_text[word_start:pos]
+        if current_word and completion_text.startswith(current_word):
+            # Insert only the suffix that's not already typed
+            suffix = completion_text[len(current_word):]
+            cursor.insertText(suffix)
+        else:
+            # Insert the full completion
+            cursor.insertText(completion_text)
 
         self.setTextCursor(cursor)
+
+    def _end_completion_session(self):
+        """End the current completion session."""
+        self._completion_active = False
+        self._completion_start_pos = -1
+        self._completion_line = -1
+        self._completion_column = -1
+        self._current_completions = []
+        self._last_key_was_navigation = False
+
+    def _update_active_completions(self):
+        """Update completions during an active completion session."""
+        if not self._completion_active:
+            return
+
+        # Recalculate completions with current text state
+        cursor = self.textCursor()
+        current_line = cursor.blockNumber()
+        current_column = cursor.columnNumber()
+
+        # Only update if we're still on the same line and moving forward/backward
+        if current_line != self._completion_line:
+            self._end_completion_session()
+            return
+
+        # Get current source text
+        source = self.toPlainText()
+
+        # Get fresh completions
+        completions = self._completion_engine.get_completions(
+            source, current_line, current_column, self._completion_context
+        )
+
+        if not completions:
+            self._completer.popup().hide()
+            self._end_completion_session()
+            return
+
+        # Update stored completions
+        self._current_completions = completions
+
+        # Update completer model
+        completion_texts = [item.text for item in completions]
+        from qtpy.QtCore import QStringListModel
+        model = QStringListModel(completion_texts)
+        self._completer.setModel(model)
+
+        # Update prefix for filtering
+        prefix = self._get_word_under_cursor()
+        self._completer.setCompletionPrefix(prefix)
+
+        # Keep popup visible with updated completions
+        if completion_texts and not self._completer.popup().isVisible():
+            # Re-show popup if it was hidden but we have completions
+            popup = self._completer.popup()
+            cursor_rect = self.cursorRect()
+            cursor_rect.setWidth(
+                popup.sizeHintForColumn(0)
+                + popup.verticalScrollBar().sizeHint().width()
+            )
+            self._completer.complete(cursor_rect)
 
     def _get_word_under_cursor(self) -> str:
         """Get the word under the cursor for completion."""
@@ -79,18 +188,6 @@ class CodeEditorWidget(QPlainTextEdit):
         cursor.select(QTextCursor.WordUnderCursor)
         return cursor.selectedText()
 
-    def _get_completion_prefix(self) -> str:
-        """Get the prefix for completion matching."""
-        cursor = self.textCursor()
-
-        # Move to start of current word
-        cursor.movePosition(QTextCursor.StartOfWord, QTextCursor.MoveAnchor)
-        end_cursor = self.textCursor()
-
-        # Select from start of word to cursor position
-        cursor.setPosition(end_cursor.position(), QTextCursor.KeepAnchor)
-
-        return cursor.selectedText()
 
     def _trigger_completion(self):
         """Trigger code completion."""
@@ -113,10 +210,17 @@ class CodeEditorWidget(QPlainTextEdit):
         if not completions:
             self._completer.popup().hide()
             self._current_completions = []
+            self._end_completion_session()
             return
 
         # Store completions for proper selection handling
         self._current_completions = completions
+
+        # Track completion session state
+        self._completion_active = True
+        self._completion_start_pos = cursor.position()
+        self._completion_line = line
+        self._completion_column = column
 
         # Extract completion texts
         completion_texts = [item.text for item in completions]
@@ -125,8 +229,8 @@ class CodeEditorWidget(QPlainTextEdit):
         model = QStringListModel(completion_texts)
         self._completer.setModel(model)
 
-        # Set completion prefix
-        prefix = self._get_completion_prefix()
+        # Set completion prefix (use word under cursor for filtering)
+        prefix = self._get_word_under_cursor()
         self._completer.setCompletionPrefix(prefix)
 
         # Position and show popup
@@ -147,6 +251,12 @@ class CodeEditorWidget(QPlainTextEdit):
 
     def keyPressEvent(self, event: QKeyEvent):
         """Handle key press events for completion."""
+        # Track navigation keys for cursor position change handler
+        self._last_key_was_navigation = event.key() in (
+            Qt.Key_Left, Qt.Key_Right, Qt.Key_Home, Qt.Key_End,
+            Qt.Key_PageUp, Qt.Key_PageDown
+        )
+
         if self._completer and self._completer.popup().isVisible():
             # Handle completion popup navigation
             if event.key() in (Qt.Key_Enter, Qt.Key_Return, Qt.Key_Tab):
@@ -159,19 +269,17 @@ class CodeEditorWidget(QPlainTextEdit):
                     row = current_index.row()
                     if 0 <= row < len(self._current_completions):
                         selected_completion = self._current_completions[row]
-                        completion_text = (
-                            selected_completion.complete_text
-                            or selected_completion.text
-                        )
-                        self._insert_completion(completion_text)
+                        # Use complete_text (suffix to append) or fall back to full text
+                        suffix = selected_completion.complete_text or selected_completion.text
+                        self._insert_completion(suffix)
 
                 popup.hide()
-                self._current_completions = []
+                self._end_completion_session()
                 return
             elif event.key() == Qt.Key_Escape:
                 # Hide popup
                 self._completer.popup().hide()
-                self._current_completions = []
+                self._end_completion_session()
                 return
             elif event.key() in (Qt.Key_Up, Qt.Key_Down):
                 # Let completer handle navigation
@@ -190,6 +298,14 @@ class CodeEditorWidget(QPlainTextEdit):
         # Call parent implementation
         super().keyPressEvent(event)
 
+        # Handle completion session updates
+        if (self._completion_active and self._completer and self._completer.popup().isVisible() and
+            (event.text().isalnum() or event.text() == "_" or
+             event.key() == Qt.Key_Backspace or event.key() == Qt.Key_Delete)):
+            # Update completions with current text
+            self._update_active_completions()
+            return
+
         # Auto-trigger completion after typing certain characters
         if event.text() in (".",):
             self._trigger_completion()
@@ -198,5 +314,5 @@ class CodeEditorWidget(QPlainTextEdit):
             and self._completer
             and self._completer.popup().isVisible()
         ):
-            # Update completion as user types
-            self._trigger_completion()
+            # This case is now handled by the active completion logic above
+            pass

@@ -75,3 +75,35 @@ class TestCreateCompletionEngine:
         # Should be able to call get_completions
         result = engine.get_completions("test", 0, 4)
         assert isinstance(result, list)
+
+
+class TestCodeEditorCompletion:
+    """Test completion insertion behavior."""
+
+    @pytest.mark.gui
+    def test_completion_insertion(self, qtbot):
+        """Test that completion insertion appends correctly."""
+        from yanse._code_editor import CodeEditorWidget
+        from qtpy.QtGui import QTextCursor
+
+        editor = CodeEditorWidget()
+        qtbot.addWidget(editor)
+
+        # Test append-only completion behavior
+        test_cases = [
+            ("np.random.ra", "ndint", "np.random.randint"),
+            ("import sys\nsys.ve", "rsion", "import sys\nsys.version"),
+            ("variable_na", "me", "variable_name"),
+        ]
+
+        for initial_text, suffix, expected_result in test_cases:
+            editor.setPlainText(initial_text)
+            cursor = editor.textCursor()
+            cursor.movePosition(QTextCursor.End)
+            editor.setTextCursor(cursor)
+
+            # Simulate completion insertion (append suffix)
+            editor._insert_completion(suffix)
+
+            actual_result = editor.toPlainText()
+            assert actual_result == expected_result, f"For '{initial_text}' + '{suffix}', expected '{expected_result}' but got '{actual_result}'"
