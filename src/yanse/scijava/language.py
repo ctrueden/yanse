@@ -103,8 +103,92 @@ class SciJavaLanguageSupport(LanguageSupport):
             # The language name from ScriptLanguage should match
             result = self._ij.py.run_script(self.name.lower(), code)
 
-            # TODO: Handle namespace bindings and return values
-            return True, f"Script executed successfully!\nResult: {result}"
+            # Handle outputs - convert Java outputs to Python
+            outputs = self._ij.py.from_java(result.getOutputs())
+
+            # Build output message
+            output_lines = ["Script executed successfully!"]
+
+            # Show return value if present
+            if hasattr(result, "getReturnValue") and result.getReturnValue() is not None:
+                return_val = self._ij.py.from_java(result.getReturnValue())
+                output_lines.append(f"\nReturn value: {return_val}")
+
+            # Show outputs and add compatible ones to napari viewer
+            if outputs:
+                output_lines.append(f"\nOutputs ({len(outputs)}):")
+                viewer = namespace.get("viewer") if namespace else None
+
+                for name, value in outputs.items():
+                    # Get type info
+                    value_type = type(value).__name__
+                    if hasattr(value, "shape"):
+                        value_info = f"{value_type} {value.shape}"
+                    else:
+                        value_info = value_type
+                    output_lines.append(f"  {name}: {value_info}")
+
+                    # Add outputs to namespace for access
+                    if namespace is not None:
+                        namespace[name] = value
+
+                    # Try to add compatible outputs to viewer
+                    if viewer is not None:
+                        added = self._try_add_to_viewer(viewer, name, value)
+                        if added:
+                            output_lines.append(f"    → Added to viewer as '{name}'")
+
+            return True, "\n".join(output_lines)
 
         except Exception as e:  # noqa: BLE001
             return False, f"Error: {e}"
+
+    def _try_add_to_viewer(self, viewer, name: str, value: Any) -> bool:
+        """Try to add a value to the napari viewer if it's a compatible type.
+
+        Args:
+            viewer: napari viewer instance
+            name: Name for the layer
+            value: Value to try adding (xarray, napari layer, etc.)
+
+        Returns:
+            True if successfully added, False otherwise
+        """
+        print(f"DEBUG: _try_add_to_viewer called with name={name}, value type={type(value)}")
+        print(f"DEBUG: viewer={viewer}")
+        print(f"DEBUG: value.__class__={value.__class__}")
+        print(f"DEBUG: value.__class__.__name__={value.__class__.__name__}")
+
+        try:
+            # napari Layer objects (if napari-imagej converters created one)
+            # Use isinstance check for proper type checking
+            from napari.layers import Layer
+
+            if isinstance(value, Layer):
+                print(f"DEBUG: Detected napari Layer, attempting to append...")
+                viewer.layers.append(value)
+                print(f"DEBUG: Successfully appended layer")
+                return True
+
+            # xarray DataArrays can be added directly as Image layers
+            if hasattr(value, "dims") and hasattr(value, "values"):
+                print(f"DEBUG: Detected xarray DataArray, attempting to add_image...")
+                viewer.add_image(value, name=name)
+                print(f"DEBUG: Successfully added xarray as image")
+                return True
+
+            # Try adding as image (works for numpy-like arrays)
+            if hasattr(value, "shape") and hasattr(value, "__array__"):
+                print(f"DEBUG: Detected array-like object, attempting to add_image...")
+                viewer.add_image(value, name=name)
+                print(f"DEBUG: Successfully added array as image")
+                return True
+
+        except Exception as e:  # noqa: BLE001
+            # Not a compatible type or failed to add
+            print(f"DEBUG: Exception in _try_add_to_viewer: {e}")
+            import traceback
+            traceback.print_exc()
+
+        print(f"DEBUG: Failed to add to viewer")
+        return False

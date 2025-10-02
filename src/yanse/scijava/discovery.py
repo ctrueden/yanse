@@ -33,6 +33,18 @@ def discover_scijava_languages(ij=None):
             ij = imagej.init()
         print(f"DEBUG: ImageJ initialized: {ij}")
 
+        # Install napari-imagej converters for automatic layer conversion
+        try:
+            from napari_imagej.types.converters import install_converters
+
+            print("DEBUG: Installing napari-imagej converters...")
+            install_converters()
+            print("DEBUG: Converters installed successfully")
+        except ImportError:
+            print("DEBUG: napari-imagej not available, converters not installed")
+        except Exception as e:  # noqa: BLE001
+            print(f"DEBUG: Failed to install converters: {e}")
+
         # Get ScriptService from context
         print("DEBUG: Getting ScriptService...")
         script_service = ij.context().service(
