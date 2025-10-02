@@ -1,11 +1,12 @@
 """Tests for code completion functionality."""
 
 import pytest
-from yanse._completion import (
-    CompletionItem,
+
+from yanse.core import CompletionItem
+from yanse.python.completion import (
     JediCompletionEngine,
     NoOpCompletionEngine,
-    create_completion_engine,
+    create_python_completion_engine,
 )
 
 
@@ -67,7 +68,7 @@ class TestCreateCompletionEngine:
 
     def test_returns_engine(self):
         """Test that factory returns a completion engine."""
-        engine = create_completion_engine()
+        engine = create_python_completion_engine()
 
         # Should return either Jedi or NoOp engine
         assert isinstance(engine, (JediCompletionEngine, NoOpCompletionEngine))
@@ -83,8 +84,9 @@ class TestCodeEditorCompletion:
     @pytest.mark.gui
     def test_completion_insertion(self, qtbot):
         """Test that completion insertion appends correctly."""
-        from yanse._code_editor import CodeEditorWidget
         from qtpy.QtGui import QTextCursor
+
+        from yanse.qt import CodeEditorWidget
 
         editor = CodeEditorWidget()
         qtbot.addWidget(editor)

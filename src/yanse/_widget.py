@@ -17,17 +17,23 @@ from qtpy.QtWidgets import (
     QWidget,
 )
 
-from ._code_editor import CodeEditorWidget
-from ._syntax_highlighter import PygmentsPythonHighlighter
+from .core import LanguageSupport
+from .python import PythonLanguageSupport
+from .qt import CodeEditorWidget
 
 
 class ScriptEditorWidget(QWidget):
     """A script editor widget for napari."""
 
-    def __init__(self, napari_viewer=None):
+    def __init__(
+        self, napari_viewer=None, language: LanguageSupport | None = None
+    ):
         super().__init__()
         self.viewer = napari_viewer
         self.current_file = None
+
+        # Set language support (default to Python)
+        self.language = language or PythonLanguageSupport()
 
         self.setMinimumSize(400, 300)
         self.init_ui()
@@ -56,8 +62,14 @@ class ScriptEditorWidget(QWidget):
             "# Write your Python script here\n# Use 'viewer' to access the napari viewer\n# Press Ctrl+Space for code completion\n\nimport numpy as np\n\n# Example: add a random image layer\n# data = np.random.random((100, 100))\n# viewer.add_image(data, name='Random Image')"
         )
 
-        # Set up syntax highlighting
-        self.highlighter = PygmentsPythonHighlighter(self.editor.document())
+        # Set up syntax highlighting from language support
+        self.highlighter = self.language.create_highlighter(
+            self.editor.document()
+        )
+
+        # Set up completion engine from language support
+        completion_engine = self.language.create_completion_engine()
+        self.editor.set_completion_engine(completion_engine)
 
         # Set up completion context with napari viewer
         if self.viewer:
@@ -101,9 +113,17 @@ class ScriptEditorWidget(QWidget):
         self.setLayout(layout)
 
     def load_file(self):
-        """Load a Python file into the editor."""
+        """Load a file into the editor."""
+        # Build file filter based on language extensions
+        extensions = " ".join(
+            f"*{ext}" for ext in self.language.file_extensions
+        )
+        file_filter = (
+            f"{self.language.name} Files ({extensions});;All Files (*)"
+        )
+
         file_path, _ = QFileDialog.getOpenFileName(
-            self, "Open Python File", "", "Python Files (*.py);;All Files (*)"
+            self, f"Open {self.language.name} File", "", file_filter
         )
 
         if file_path:
@@ -124,11 +144,19 @@ class ScriptEditorWidget(QWidget):
         if self.current_file:
             file_path = str(self.current_file)
         else:
+            # Build file filter based on language extensions
+            extensions = " ".join(
+                f"*{ext}" for ext in self.language.file_extensions
+            )
+            file_filter = (
+                f"{self.language.name} Files ({extensions});;All Files (*)"
+            )
+
             file_path, _ = QFileDialog.getSaveFileName(
                 self,
-                "Save Python File",
+                f"Save {self.language.name} File",
                 "",
-                "Python Files (*.py);;All Files (*)",
+                file_filter,
             )
 
         if file_path:
@@ -146,27 +174,30 @@ class ScriptEditorWidget(QWidget):
     def run_script(self):
         """Execute the script in the editor."""
         code = self.editor.toPlainText()
-        if not code.strip():
-            self.output.setPlainText("No code to execute.")
-            return
 
         # Disable run button during execution
         self.run_btn.setEnabled(False)
         self.output.setPlainText("Running script...")
 
         try:
-            # Create a namespace for execution
-            namespace = {"__name__": "__main__"}
-            if self.current_file:
-                namespace["__file__"] = str(self.current_file)
+            # Build namespace for execution
+            namespace = {}
             if self.viewer:
                 namespace["viewer"] = self.viewer
 
-            # Execute the code on the main thread
-            exec(code, namespace)
-            self.output.setPlainText("Script executed successfully!")
+            # Execute using language support
+            success, message = self.language.execute_code(
+                code,
+                namespace=namespace,
+                file_path=str(self.current_file)
+                if self.current_file
+                else None,
+            )
+
+            self.output.setPlainText(message)
+
         except Exception as e:  # noqa: BLE001
-            self.output.setPlainText(f"Error: {e}")
+            self.output.setPlainText(f"Unexpected error: {e}")
         finally:
             self.run_btn.setEnabled(True)
 

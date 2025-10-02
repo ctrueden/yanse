@@ -1,39 +1,6 @@
-"""Code completion engine for Python scripts."""
+"""Python code completion engines."""
 
-from abc import ABC, abstractmethod
-from typing import NamedTuple
-
-
-class CompletionItem(NamedTuple):
-    """A completion suggestion."""
-
-    text: str
-    description: str = ""
-    complete_text: str = ""  # Full text to insert (defaults to text if empty)
-
-
-class CompletionEngine(ABC):
-    """Abstract base class for completion engines."""
-
-    @abstractmethod
-    def get_completions(
-        self,
-        source: str,
-        line: int,
-        column: int,
-        namespace: dict | None = None,
-    ) -> list[CompletionItem]:
-        """Get completion suggestions at the given position.
-
-        Args:
-            source: The full source code text
-            line: Line number (0-based)
-            column: Column number (0-based)
-            namespace: Optional namespace for context
-
-        Returns:
-            List of completion items
-        """
+from ..core import CompletionEngine, CompletionItem
 
 
 class JediCompletionEngine(CompletionEngine):
@@ -119,8 +86,8 @@ class NoOpCompletionEngine(CompletionEngine):
         return []
 
 
-def create_completion_engine() -> CompletionEngine:
-    """Create the best available completion engine."""
+def create_python_completion_engine() -> CompletionEngine:
+    """Create the best available Python completion engine."""
     jedi_engine = JediCompletionEngine()
     if jedi_engine.available:
         return jedi_engine

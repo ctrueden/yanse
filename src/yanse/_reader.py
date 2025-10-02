@@ -3,6 +3,8 @@
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from .python import PythonLanguageSupport
+
 if TYPE_CHECKING:
     from napari.types import LayerData
 
@@ -67,17 +69,19 @@ def open_python_in_editor(path: str) -> list["LayerData"]:
 
         # If no script editor found, create a new one using the plugin system
         if script_editor is None:
-            # Use napari's plugin system to create the widget
+            # Use napari's plugin system to create the widget with Python support
             try:
                 # Try to get the widget from the plugin system
-                script_editor = ScriptEditorWidget(viewer)
+                language = PythonLanguageSupport()
+                script_editor = ScriptEditorWidget(viewer, language=language)
                 dock_widget = viewer.window.add_dock_widget(
                     script_editor, name="Script Editor", area="right"
                 )
                 script_dock = dock_widget
             except Exception:  # noqa: BLE001
                 # Fallback: create widget directly
-                script_editor = ScriptEditorWidget(viewer)
+                language = PythonLanguageSupport()
+                script_editor = ScriptEditorWidget(viewer, language=language)
                 script_dock = viewer.window.add_dock_widget(
                     script_editor, name="Script Editor", area="right"
                 )
