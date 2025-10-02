@@ -3,9 +3,10 @@
 from pathlib import Path
 
 from magicgui import magic_factory
-from qtpy.QtCore import Qt
+from qtpy.QtCore import QThread, Qt, Signal
 from qtpy.QtGui import QFont
 from qtpy.QtWidgets import (
+    QComboBox,
     QFileDialog,
     QHBoxLayout,
     QLabel,
@@ -22,6 +23,31 @@ from .python import PythonLanguageSupport
 from .qt import CodeEditorWidget
 
 
+class SciJavaLanguageLoader(QThread):
+    """Background thread for loading SciJava languages."""
+
+    # Signal emitted when languages are loaded: (success, languages, error_msg)
+    languages_loaded = Signal(bool, list, str)
+
+    def run(self):
+        """Load SciJava languages in background."""
+        try:
+            from .scijava import discover_scijava_languages
+
+            languages = discover_scijava_languages()
+
+            if languages:
+                self.languages_loaded.emit(True, languages, "")
+            else:
+                self.languages_loaded.emit(
+                    False,
+                    [],
+                    "No SciJava languages found. Is ImageJ/Fiji installed?",
+                )
+        except Exception as e:  # noqa: BLE001
+            self.languages_loaded.emit(False, [], str(e))
+
+
 class ScriptEditorWidget(QWidget):
     """A script editor widget for napari."""
 
@@ -32,20 +58,94 @@ class ScriptEditorWidget(QWidget):
         self.viewer = napari_viewer
         self.current_file = None
 
+        # Track SciJava loading state
+        self._scijava_loader = None
+        self._scijava_loading = False
+
+        # Discover available languages
+        self.available_languages = self._discover_languages()
+
         # Set language support (default to Python)
-        self.language = language or PythonLanguageSupport()
+        self.language = language or self._get_default_language()
 
         self.setMinimumSize(400, 300)
         self.init_ui()
+
+    def _discover_languages(self) -> list[LanguageSupport]:
+        """Discover all available language implementations."""
+        languages = []
+
+        # Always include Python
+        languages.append(PythonLanguageSupport())
+
+        # NOTE: SciJava language discovery is expensive (JVM init)
+        # We'll discover them lazily when user requests language switching
+        # For now, just check if scijava is available without initializing
+        try:
+            import imagej  # noqa: F401
+
+            # Mark that SciJava is available, but don't initialize yet
+            self._scijava_available = True
+        except ImportError:
+            self._scijava_available = False
+
+        return languages
+
+    def _get_default_language(self) -> LanguageSupport:
+        """Get the default language (Python if available)."""
+        for lang in self.available_languages:
+            if lang.name == "Python":
+                return lang
+        # Fallback to first available language
+        return (
+            self.available_languages[0]
+            if self.available_languages
+            else PythonLanguageSupport()
+        )
 
     def init_ui(self):
         """Initialize the user interface."""
         layout = QVBoxLayout()
 
+        # Top bar with file info and language selector
+        top_bar = QHBoxLayout()
+
         # File info label
         self.file_label = QLabel("No file loaded")
         self.file_label.setStyleSheet("font-weight: bold; padding: 5px;")
-        layout.addWidget(self.file_label)
+        top_bar.addWidget(self.file_label)
+
+        # Spacer
+        top_bar.addStretch()
+
+        # Language selector
+        lang_label = QLabel("Language:")
+        top_bar.addWidget(lang_label)
+
+        self.language_selector = QComboBox()
+        for lang in self.available_languages:
+            self.language_selector.addItem(lang.name)
+
+        # Add SciJava option if available (will lazy-load languages)
+        if hasattr(self, "_scijava_available") and self._scijava_available:
+            self.language_selector.addItem("SciJava Languages...")
+
+        # Set current language
+        current_index = next(
+            (
+                i
+                for i, lang in enumerate(self.available_languages)
+                if lang.name == self.language.name
+            ),
+            0,
+        )
+        self.language_selector.setCurrentIndex(current_index)
+        self.language_selector.currentIndexChanged.connect(
+            self._on_language_changed
+        )
+        top_bar.addWidget(self.language_selector)
+
+        layout.addLayout(top_bar)
 
         # Splitter for editor and output
         splitter = QSplitter(Qt.Vertical)
@@ -206,6 +306,114 @@ class ScriptEditorWidget(QWidget):
         self.viewer = viewer
         if hasattr(self.editor, "set_completion_context"):
             self.editor.set_completion_context({"viewer": viewer})
+
+    def _on_language_changed(self, index: int):
+        """Handle language selection change."""
+        if index < 0:
+            return
+
+        # Check if user selected "SciJava Languages..." option
+        if (
+            hasattr(self, "_scijava_available")
+            and self._scijava_available
+            and index == len(self.available_languages)
+        ):
+            # Lazy-load SciJava languages
+            self._load_scijava_languages()
+            return
+
+        if index >= len(self.available_languages):
+            return
+
+        # Get selected language
+        new_language = self.available_languages[index]
+
+        # Don't switch if already using this language
+        if new_language.name == self.language.name:
+            return
+
+        # Save current editor content
+        current_text = self.editor.toPlainText()
+
+        # Update language
+        self.language = new_language
+
+        # Recreate highlighter for new language
+        if hasattr(self, "highlighter"):
+            # Disconnect old highlighter
+            self.highlighter.setDocument(None)
+
+        self.highlighter = self.language.create_highlighter(
+            self.editor.document()
+        )
+
+        # Update completion engine
+        completion_engine = self.language.create_completion_engine()
+        self.editor.set_completion_engine(completion_engine)
+
+        # Restore editor content
+        self.editor.setPlainText(current_text)
+
+        # Update UI
+        self.output.setPlainText(
+            f"Switched to {self.language.name} language mode"
+        )
+
+    def _load_scijava_languages(self):
+        """Lazy-load SciJava languages in background when requested."""
+        # Prevent multiple simultaneous loads
+        if self._scijava_loading:
+            return
+
+        self._scijava_loading = True
+        self.output.setPlainText(
+            "Loading SciJava languages (initializing JVM)..."
+        )
+
+        # Disable the dropdown while loading
+        self.language_selector.setEnabled(False)
+
+        # Start background thread
+        self._scijava_loader = SciJavaLanguageLoader()
+        self._scijava_loader.languages_loaded.connect(
+            self._on_scijava_languages_loaded
+        )
+        self._scijava_loader.start()
+
+    def _on_scijava_languages_loaded(
+        self, success: bool, languages: list, error_msg: str
+    ):
+        """Handle completion of SciJava language loading."""
+        self._scijava_loading = False
+        self.language_selector.setEnabled(True)
+
+        if success:
+            # Add languages to available list
+            self.available_languages.extend(languages)
+
+            # Update combo box
+            # Remove the "SciJava Languages..." placeholder
+            self.language_selector.removeItem(
+                self.language_selector.count() - 1
+            )
+
+            # Add actual languages
+            for lang in languages:
+                self.language_selector.addItem(lang.name)
+
+            # Mark as loaded
+            self._scijava_available = False  # Don't show placeholder again
+
+            self.output.setPlainText(
+                f"Loaded {len(languages)} SciJava languages. Select one from the dropdown."
+            )
+        else:
+            # Show error message
+            self.output.setPlainText(
+                f"Failed to load SciJava languages: {error_msg}"
+            )
+            # Reset selector to Python
+            self.language_selector.setCurrentIndex(0)
 
 
 # Create the magic factory widget

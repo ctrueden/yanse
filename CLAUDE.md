@@ -42,6 +42,14 @@
 - Context-aware completions with napari viewer access
 - Optional dependency: `pip install 'yanse[completion]'` or `uv add --optional completion jedi`
 
+### ✅ Multi-Language Support (Optional)
+- SciJava integration for running Groovy, JavaScript, and other JVM languages
+- Dynamic language discovery from SciJava ScriptService
+- Language switcher UI with lazy JVM initialization
+- Pygments-based syntax highlighting for all languages
+- Execute scripts via ImageJ/SciJava runtime
+- Optional dependency: `pip install 'yanse[scijava]'` or `uv add --optional scijava napari-imagej`
+
 ## Technical Architecture
 
 ### Package Structure
@@ -60,6 +68,12 @@ yanse is designed with strict separation of concerns to support multiple languag
   - `PythonExecutor` - Script execution logic
   - `PygmentsPythonHighlighter` - Syntax highlighting
   - `JediCompletionEngine` & `NoOpCompletionEngine` - Completion engines
+
+- **`yanse.scijava`** - SciJava/ImageJ language implementation (optional)
+  - `SciJavaLanguageSupport` - Generic SciJava language adapter
+  - `discover_scijava_languages()` - Dynamic language discovery from ScriptService
+  - `PygmentsSciJavaHighlighter` - Pygments-based highlighting for JVM languages
+  - Execution via `ij.py.run_script()`
 
 - **`yanse`** (top-level) - Plugin integration
   - `ScriptEditorWidget` - Main napari widget
@@ -85,6 +99,7 @@ See `ARCHITECTURE.md` for detailed design documentation.
 - `pygments` - Syntax highlighting tokenization
 - `napari[pyqt6]` - Development dependency
 - `jedi` - Optional code completion (install via `uv add --optional completion jedi`)
+- `napari-imagej` - Optional SciJava language support (install via `uv add --optional scijava napari-imagej`)
 
 ### Dependency Management
 - **IMPORTANT**: Use `uv` for all dependency management
@@ -128,12 +143,15 @@ Implementation adapted from permissively-licensed open source projects:
 - Repository: https://github.com/ctrueden/yanse
 
 ## Development Status
-- All planned core features implemented
-- Code completion system implemented with optional jedi dependency
-- Architecture refactored for multi-language support
-- Ready for user testing and feedback
+- ✅ All planned core features implemented
+- ✅ Code completion system implemented with optional jedi dependency
+- ✅ Architecture refactored for multi-language support
+- ✅ SciJava/ImageJ integration for Groovy, JavaScript, and other JVM languages
+- 🚧 Ready for user testing and feedback
 - Future enhancements could include:
-  - Additional language support (JavaScript, R, Julia, etc.)
+  - Advanced RSyntaxTextArea bridging for better JVM language highlighting
+  - SciJava completion providers integration
+  - napari-imagej data type converters for seamless image exchange
   - Line numbers
   - Find/replace
   - Signature help

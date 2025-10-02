@@ -40,6 +40,9 @@ all = [
 completion = [
     "jedi>=0.18.0",
 ]
+scijava = [
+    "napari-imagej>=0.2.0",
+]
 
 [dependency-groups]
 dev = [

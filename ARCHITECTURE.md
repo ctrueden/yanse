@@ -119,7 +119,9 @@ The editor is language-agnostic and works with any `CompletionEngine` implementa
 
 ## Adding a New Language
 
-To add support for a new language (e.g., JavaScript, R, Julia):
+### Option 1: Standalone Language Implementation
+
+To add support for a new language (e.g., R, Julia):
 
 1. Create a new subpackage: `yanse/<language>/`
 
@@ -127,23 +129,23 @@ To add support for a new language (e.g., JavaScript, R, Julia):
    ```python
    from yanse.core import LanguageSupport
 
-   class JavaScriptLanguageSupport(LanguageSupport):
+   class RLanguageSupport(LanguageSupport):
        @property
        def name(self) -> str:
-           return "JavaScript"
+           return "R"
 
        @property
        def file_extensions(self) -> list[str]:
-           return [".js", ".mjs"]
+           return [".R", ".r"]
 
        def create_highlighter(self, document):
-           return PygmentsJavaScriptHighlighter(document)
+           return PygmentsRHighlighter(document)
 
        def create_completion_engine(self):
-           return JavaScriptCompletionEngine()
+           return RCompletionEngine()
 
        def execute_code(self, code, namespace=None, file_path=None):
-           # Implement JavaScript execution
+           # Implement R execution (e.g., via rpy2)
            pass
    ```
 
@@ -152,15 +154,38 @@ To add support for a new language (e.g., JavaScript, R, Julia):
    - Completion engine (implement `CompletionEngine` ABC)
    - Executor (language-specific execution logic)
 
-4. Use the new language in the widget:
-   ```python
-   from yanse.javascript import JavaScriptLanguageSupport
+### Option 2: SciJava Language (Automatic)
 
-   widget = ScriptEditorWidget(
-       napari_viewer=viewer,
-       language=JavaScriptLanguageSupport()
-   )
+For JVM languages supported by SciJava (Groovy, JavaScript, Clojure, etc.):
+
+1. Install optional dependencies:
+   ```bash
+   uv add --optional scijava napari-imagej
    ```
+
+2. Languages are discovered automatically from ImageJ/SciJava:
+   ```python
+   from yanse.scijava import discover_scijava_languages
+
+   languages = discover_scijava_languages()
+   # Returns: [GroovyLanguageSupport, JavaScriptLanguageSupport, ...]
+   ```
+
+3. Use in widget (automatic via language selector):
+   - Select "SciJava Languages..." from dropdown
+   - Wait for JVM initialization
+   - Choose from discovered languages (Groovy, JavaScript, etc.)
+
+### Using Custom Languages
+
+```python
+from yanse.r import RLanguageSupport
+
+widget = ScriptEditorWidget(
+    napari_viewer=viewer,
+    language=RLanguageSupport()
+)
+```
 
 ## Benefits of This Architecture
 
