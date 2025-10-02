@@ -1,4 +1,4 @@
-# yet another napari script editor (yanse)
+# yet another napari script editor (yanse / 艳色)
 
 An embedded script editor for napari that allows you to write, edit, and execute Python scripts directly within the napari interface.
 
